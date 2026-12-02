@@ -139,3 +139,60 @@ class Library:
                 found_book = book.copy()
                 correspondences.append(found_book)
         return correspondences
+
+    def search_books(self, title=None, author=None, status=None):
+        n_criteria = 0
+        book_list = []
+        list_to_append = []
+        title_list = []
+        author_list = []
+        status_list = []
+        if title is not None:
+            n_criteria += 1
+            title_list = self.find_books_by_title(title)
+        if author is not None:
+            n_criteria += 1
+            author_list = self. find_books_by_author(author)
+        if status is not None:
+            n_criteria += 1
+            status_list = self.filter_books_by_status(status)
+        filtered_list = title_list + author_list + status_list
+        if n_criteria == 0:
+            for book in self._books:
+                book_copy = book.copy()
+                book_list.append(book_copy)
+            book_list = sorted(book_list, key=lambda entry: entry["book"].title.lower())
+        if n_criteria == 1:
+            for book in filtered_list:
+                book_list.append(book)
+            book_list = sorted(book_list, key=lambda entry: entry["book"].title.lower())
+        if n_criteria == 2:
+            for book in filtered_list:
+                if filtered_list.count(book) == 2:
+                    if book not in book_list:
+                        book_list.append(book)
+            book_list = sorted(book_list, key=lambda entry: entry["book"].title.lower())
+            for book in filtered_list:
+                if filtered_list.count(book) == 1:
+                    list_to_append.append(book)
+            list_to_append = sorted(list_to_append, key=lambda entry: entry["book"].title.lower())
+            book_list = book_list + list_to_append
+        if n_criteria == 3:
+            for book in filtered_list:
+                if filtered_list.count(book) == 3:
+                    if book not in book_list:
+                        book_list.append(book)
+            book_list = sorted(book_list, key=lambda entry: entry["book"].title.lower())
+            for book in filtered_list:
+                if filtered_list.count(book) == 2:
+                    if book not in list_to_append:
+                        list_to_append.append(book)
+            list_to_append = sorted(list_to_append, key=lambda entry: entry["book"].title.lower())
+            book_list += list_to_append
+            list_to_append = []
+            for book in filtered_list:
+                if filtered_list.count(book) == 1:
+                    list_to_append.append(book)
+            list_to_append = sorted(list_to_append, key=lambda entry: entry["book"].title.lower())
+            book_list += list_to_append
+        return book_list
