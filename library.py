@@ -76,3 +76,14 @@ class Library:
                 if self._isbn_comparison_key(book["book"].isbn) == key:
                     found_book = {"id" : book["id"], "book" : book["book"]}
         return found_book
+
+    def find_possible_duplicates(self, book):
+        correspondences = []
+        if not isinstance(book, Book):
+            raise TypeError("Book must be provided with book class.")
+        for lib_book in self._books:
+            if (lib_book["book"].isbn is None) or (book.isbn is None):
+                if lib_book["book"].title.strip().lower() == book.title.strip().lower() and lib_book["book"].author.strip().lower() == book.author.strip().lower() and lib_book["book"].publisher.strip().lower() == book.publisher.strip().lower():
+                    duplicated_book = lib_book.copy()
+                    correspondences.append(duplicated_book)
+        return correspondences
