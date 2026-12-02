@@ -101,3 +101,16 @@ class Library:
                         duplicated_book = lib_book.copy()
                         correspondences.append(duplicated_book)
         return correspondences
+
+    def find_books_by_title(self, text):
+        correspondences = []
+        if not isinstance(text, str):
+            raise TypeError("Title must be a string.")
+        title = text.strip().lower()
+        if title == "":
+            raise ValueError("Title can't be empty or only a space.")
+        for book in self._books:
+            if title in book["book"].title.lower():
+                duplicated_book = book.copy()
+                correspondences.append(duplicated_book)
+        return correspondences
