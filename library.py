@@ -13,6 +13,8 @@ class Library:
     def add_book(self, book):
         if not isinstance(book, Book):
             raise TypeError("Book must be created with book class.")
+        if self.find_book_by_isbn(book.isbn) is not None:
+            raise ValueError("Book's ISBN already in the library.")
         book_id = self._next_book_id
         added_book = {"book" : book, "id": book_id}
         self._books.append(added_book)
