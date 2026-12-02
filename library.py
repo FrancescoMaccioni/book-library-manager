@@ -50,3 +50,22 @@ class Library:
             book_copy = book.copy()
             list_copy.append(book_copy)
         return list_copy       
+
+
+    def _isbn_comparison_key(self, isbn):
+        new_isbn = isbn
+        if isbn is not None:
+            if len(isbn) != 13:
+                new_isbn = isbn[:-1]
+                new_isbn = "978" + new_isbn
+                weight = 1
+                sum_digits = 0
+                for digit in new_isbn:
+                    sum_digits += int(digit)*weight
+                    if weight == 1:
+                        weight += 2
+                    else:
+                        weight -= 2
+                control_digit = str((10 - (sum_digits % 10)) % 10)
+                new_isbn = new_isbn + control_digit
+        return new_isbn
