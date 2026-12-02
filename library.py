@@ -114,3 +114,16 @@ class Library:
                 duplicated_book = book.copy()
                 correspondences.append(duplicated_book)
         return correspondences
+
+    def find_books_by_author(self, text):
+        correspondences = []
+        if not isinstance(text, str):
+            raise TypeError("Author must be a string.")
+        author = text.strip().lower()
+        if author == "":
+            raise ValueError("Author can't be empty or only a space.")
+        for book in self._books:
+            if author in book["book"].author.lower():
+                duplicated_book = book.copy()
+                correspondences.append(duplicated_book)
+        return correspondences    
