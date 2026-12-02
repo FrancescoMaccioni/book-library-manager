@@ -87,3 +87,17 @@ class Library:
                     duplicated_book = lib_book.copy()
                     correspondences.append(duplicated_book)
         return correspondences
+
+    def find_other_editions(self, book):
+        correspondences = []
+        if not isinstance(book, Book):
+            raise TypeError("Book must be provided with book class.")
+        book_isbn = self._isbn_comparison_key(book.isbn)
+        if book_isbn is not None:
+            for lib_book in self._books:
+                lib_book_isbn = self._isbn_comparison_key(lib_book["book"].isbn)
+                if lib_book_isbn is not None and lib_book_isbn != book_isbn:
+                    if lib_book["book"].title.strip().lower() == book.title.strip().lower() and lib_book["book"].author.strip().lower() == book.author.strip().lower():
+                        duplicated_book = lib_book.copy()
+                        correspondences.append(duplicated_book)
+        return correspondences
