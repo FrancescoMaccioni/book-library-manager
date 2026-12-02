@@ -127,3 +127,15 @@ class Library:
                 duplicated_book = book.copy()
                 correspondences.append(duplicated_book)
         return correspondences    
+
+    def filter_books_by_status(self, status):
+        correspondences = []
+        if not isinstance(status, str):
+            raise TypeError("Status must be a string.")
+        if status not in ["Unread", "Reading", "Read"]:
+            raise ValueError("Reading status is not valid.")
+        for book in self._books:
+            if book["book"].status == status:
+                found_book = book.copy()
+                correspondences.append(found_book)
+        return correspondences
