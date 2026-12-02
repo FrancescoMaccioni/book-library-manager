@@ -19,7 +19,6 @@ class Library:
         self._next_book_id += 1
         return book_id
 
-
     def get_book(self, book_id):
         if not isinstance(book_id, int) or isinstance(book_id, bool):
             raise TypeError("Book ID must be an integer number.")
@@ -29,7 +28,6 @@ class Library:
             if book["id"] == book_id:
                 return book["book"]
         raise KeyError("ID is valid but associated book does not exist.")
-
 
     def remove_book(self, book_id):
         if not isinstance(book_id, int) or isinstance(book_id, bool):
@@ -43,14 +41,12 @@ class Library:
                 return book_removed 
         raise KeyError("ID is valid but associated book does not exist.")
 
-
     def list_books(self):
         list_copy = []
         for book in self._books:
             book_copy = book.copy()
             list_copy.append(book_copy)
         return list_copy       
-
 
     def _isbn_comparison_key(self, isbn):
         new_isbn = isbn
@@ -69,3 +65,12 @@ class Library:
                 control_digit = str((10 - (sum_digits % 10)) % 10)
                 new_isbn = new_isbn + control_digit
         return new_isbn
+
+    def find_book_by_isbn(self, isbn):
+        found_book = None
+        key = self._isbn_comparison_key(isbn)
+        if isbn is not None:
+            for book in self._books:
+                if self._isbn_comparison_key(book["book"].isbn) == key:
+                    found_book = {"id" : book["id"], "book" : book["book"]}
+        return found_book
