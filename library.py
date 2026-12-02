@@ -41,4 +41,12 @@ class Library:
                 book_removed = book["book"]
                 self._books.remove(book)
                 return book_removed 
-        raise KeyError("ID is valid but associated book does not exist.")       
+        raise KeyError("ID is valid but associated book does not exist.")
+
+
+    def list_books(self):
+        list_copy = []
+        for book in self._books:
+            book_copy = book.copy()
+            list_copy.append(book_copy)
+        return list_copy       
