@@ -3,10 +3,14 @@ def menu (library):
     while open_menu:
         print(
             "\nMenu of the program:\n"
+            "1 - List books\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
-        if selector == "0":
+        if selector == "1":
+            books = library.list_books()
+            display_books(books)
+        elif selector == "0":
             open_menu = False   
         else:
             print("Please provide a valid option!")
