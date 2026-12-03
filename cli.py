@@ -9,4 +9,12 @@ def menu (library):
         if selector == "0":
             open_menu = False   
         else:
-            print("Please provide a valid option!")     
+            print("Please provide a valid option!")
+
+
+def display_books(books):
+    if len(books):
+        for book in books:
+            print("ID:", book["id"], "| Title:", book["book"].title, "| Author:", book["book"].author, "| Status:", book["book"].status)
+    else:
+        print("No books recorded.")             
