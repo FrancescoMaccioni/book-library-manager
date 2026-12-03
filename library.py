@@ -45,10 +45,11 @@ class Library:
 
     def list_books(self, sort_by="title"):
         list_copy = []
+        no_genres_list = []
         if not isinstance(sort_by, str):
             raise TypeError("Sort by must use a string value.")
-        if sort_by != "title" and sort_by != "author":
-            raise ValueError("Sort can be done by title or author.")
+        if sort_by != "title" and sort_by != "author" and sort_by != "genre":
+            raise ValueError("Sort can be done by title, author or genre.")
         if sort_by == "title":
             for book in self._books:
                 book_copy = book.copy()
@@ -58,7 +59,17 @@ class Library:
             for book in self._books:
                 book_copy = book.copy()
                 list_copy.append(book_copy)
-            list_copy = sorted(list_copy, key=lambda entry: (entry["book"].author.lower(), entry["book"].title.lower()))            
+            list_copy = sorted(list_copy, key=lambda entry: (entry["book"].author.lower(), entry["book"].title.lower()))
+        if sort_by == "genre":
+            for book in self._books:
+                book_copy = book.copy()
+                if len(book["book"].genres) != 0:
+                    list_copy.append(book_copy)
+                else:
+                    no_genres_list.append(book_copy)
+            list_copy = sorted(list_copy, key=lambda entry: (min(entry["book"].genres, key=str.lower).lower(), entry["book"].title.lower()))
+            no_genres_list = sorted(no_genres_list, key=lambda entry: entry["book"].title.lower())  
+            list_copy += no_genres_list                     
         return list_copy       
 
     def _isbn_comparison_key(self, isbn):
