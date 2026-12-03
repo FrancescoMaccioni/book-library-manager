@@ -43,11 +43,22 @@ class Library:
                 return book_removed 
         raise KeyError("ID is valid but associated book does not exist.")
 
-    def list_books(self):
+    def list_books(self, sort_by="title"):
         list_copy = []
-        for book in self._books:
-            book_copy = book.copy()
-            list_copy.append(book_copy)
+        if not isinstance(sort_by, str):
+            raise TypeError("Sort by must use a string value.")
+        if sort_by != "title" and sort_by != "author":
+            raise ValueError("Sort can be done by title or author.")
+        if sort_by == "title":
+            for book in self._books:
+                book_copy = book.copy()
+                list_copy.append(book_copy)
+            list_copy = sorted(list_copy, key=lambda entry: entry["book"].title.lower())
+        if sort_by == "author":
+            for book in self._books:
+                book_copy = book.copy()
+                list_copy.append(book_copy)
+            list_copy = sorted(list_copy, key=lambda entry: (entry["book"].author.lower(), entry["book"].title.lower()))            
         return list_copy       
 
     def _isbn_comparison_key(self, isbn):
