@@ -12,6 +12,7 @@ def menu (library):
             "4 - Remove book\n"
             "5 - Change reading status\n"
             "6 - Change rating\n"
+            "7 - Add note\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -36,6 +37,8 @@ def menu (library):
             change_reading_status_from_cli(library)
         elif selector == "6":
             change_rating_from_cli(library)
+        elif selector == "7":
+            add_note_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -310,9 +313,9 @@ def change_rating_from_cli(library):
     if library.book_count == 0:
         print("No books recorded.")
     else:
-       display_books(library.list_books())     
-       book_id = read_book_id()
-       if book_id:
+        display_books(library.list_books())     
+        book_id = read_book_id()
+        if book_id:
             try:
                 book = library.get_book(book_id)
             except KeyError as error:
@@ -347,3 +350,24 @@ def change_rating_from_cli(library):
                     break
                 else:
                     print("Please provide a valid option!")
+
+
+def add_note_from_cli(library):
+    if library.book_count == 0:
+        print("No books recorded.")
+    else:
+        display_books(library.list_books())     
+        book_id = read_book_id()
+        if book_id:
+            try:
+                book = library.get_book(book_id)
+            except KeyError as error:
+                print(f"Book not found: {error}")
+                return
+            display_book_details(book_id, book)          
+            text = input("Enter a note or Enter to cancel.").strip()
+            if text == "":
+               return
+            else:
+               book.add_note(text)
+               print("Note added.")
