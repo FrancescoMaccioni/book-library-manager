@@ -1,3 +1,6 @@
+from book import ALLOWED_GENRES, Book
+
+
 def menu (library):
     open_menu = True
     while open_menu:
@@ -5,6 +8,7 @@ def menu (library):
             "\nMenu of the program:\n"
             "1 - List books\n"
             "2 - Book details\n"
+            "3 - Add book\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -21,6 +25,8 @@ def menu (library):
                 print("Book not found.")
                 continue
             display_book_details(book_id, book)
+        elif selector == "3":
+            add_book_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -83,3 +89,157 @@ def display_book_details(book_id, book):
         if len(notes) > 1:
             for note in notes[1:]:
                 print("      ", note["date"], ":", note["text"], "\n")
+
+
+def read_non_empty_text(prompt):
+    while True:
+        text = input(prompt).strip()
+        if text:
+            return text
+        print("Please insert a non-empty value.")    
+
+
+def read_optional_pages():
+    while True:
+        pages = input("Insert number of pages or keep it empty if unknown.").strip()
+        if pages:
+            try:
+                pages = int(pages)
+            except ValueError:
+                print("Insert a valid number of pages.")
+                continue
+            if pages <= 0:
+                print("Insert a valid number of pages.")
+                continue
+            break
+        else:
+            pages = None
+            break
+    return pages
+
+
+def read_reading_status():
+    while True:
+        status = input("Insert reading status: Unread, Reading or Read. Enter or empty input will default Unread.").strip()
+        if status == "":
+            status = "Unread"
+            break
+        if status not in ["Unread" , "Reading" , "Read"]:
+            print("Insert a valid status.")
+            continue
+        break
+    return status
+
+
+def read_optional_isbn():
+    isbn = input("Insert book's isbn or keep it empty if unknown.").strip()
+    if isbn == "":
+        return None
+    else:
+        return isbn
+
+
+def read_optional_genres():
+    allowed_genres = sorted(ALLOWED_GENRES)
+    while True:
+        genres = []
+        print("Allowed Genres:")
+        for i in range(len(allowed_genres)):
+            print(i+1, "|", allowed_genres[i])
+        genres_index = input(
+                            "Select one or more genres by number, separated by commas (e.g. 1, 4, 7).\n"
+                            "Press Enter to leave genres unspecified.\n"
+                            "Your selection: ")
+        if genres_index.strip() == "":
+            return genres
+        genres_index = genres_index.split(",")
+        try:
+            for index in genres_index:
+                index = int(index.strip())
+                if index > len(allowed_genres) or index < 1:
+                    raise ValueError
+                if allowed_genres[index-1] not in genres:
+                    genres.append(allowed_genres[index-1])
+                else:
+                    raise ValueError
+            return genres
+        except ValueError:
+                print("Insert a valid selection.")
+                continue        
+
+
+def read_optional_rating(status):
+    if status != "Read":
+        return None
+    rating = input("Insert rating, whole or half-point grades from 1 to 10, with +/- suffixes on the whole numbers. Press Enter to leave the book unrated.").strip()
+    if rating == "":
+        return None
+    return rating
+
+
+def confirm_action(prompt):
+    while True:
+        selection = input(prompt).lower().strip()
+        if selection == "y":
+            return True
+        if selection == "n":
+            return False
+        else:
+            print("Insert a valid and non-empty choice.")
+            continue
+
+
+def read_book():
+    title = read_non_empty_text("Insert book's title: ")
+    author = read_non_empty_text("Insert book's author: ")
+    publisher = read_non_empty_text("Insert book's publisher: ")
+    pages = read_optional_pages()
+    status = read_reading_status()
+    isbn = read_optional_isbn()
+    genres = read_optional_genres()
+    rating = read_optional_rating(status)
+    while True:
+        try:
+            book = Book(title, author, publisher, pages, status, isbn, genres)
+            break
+        except TypeError as error:
+            print(f"Cannot create book: {error}")
+            isbn = read_optional_isbn()
+            continue
+        except ValueError as error:
+            print(f"Cannot create book: {error}")
+            isbn = read_optional_isbn()
+            continue
+    while True:
+        try:
+            book.rating = rating    
+            break
+        except TypeError as error:
+            print(f"Invalid rating: {error}")
+            rating = read_optional_rating(book.status)
+            continue
+        except ValueError as error:
+            print(f"Invalid rating: {error}")
+            rating = read_optional_rating(book.status)
+            continue      
+    return book
+
+
+def add_book_from_cli(library):
+    new_book = read_book()
+    book = library.find_book_by_isbn(new_book.isbn)
+    if book is not None:
+        print("Book is already present.")
+        display_book_details(book["id"], book["book"])
+    else:
+        books = library.find_possible_duplicates(new_book)
+        editions = library.find_other_editions(new_book)
+        if len(books) != 0:
+            display_books(books)
+            if not confirm_action("Add this book anyway? (y/n):"):
+                return
+        if len(editions) != 0:
+            print("You have other editions of this book:")
+            display_books(editions)               
+        book_id = library.add_book(new_book)
+        print("Book added with ID:", book_id)
