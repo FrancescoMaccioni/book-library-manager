@@ -11,6 +11,7 @@ def menu (library):
             "3 - Add book\n"
             "4 - Remove book\n"
             "5 - Change reading status\n"
+            "6 - Change rating\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -33,6 +34,8 @@ def menu (library):
             remove_book_from_cli(library)
         elif selector == "5":
             change_reading_status_from_cli(library)
+        elif selector == "6":
+            change_rating_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -301,3 +304,46 @@ def change_reading_status_from_cli(library):
                 break
             book.status = status
             print("Reading status updated.")
+
+
+def change_rating_from_cli(library):
+    if library.book_count == 0:
+        print("No books recorded.")
+    else:
+       display_books(library.list_books())     
+       book_id = read_book_id()
+       if book_id:
+            try:
+                book = library.get_book(book_id)
+            except KeyError as error:
+                print(f"Book not found: {error}")
+                return
+            display_book_details(book_id, book)
+            if book.status != "Read":
+                print("Only read books can be rated.")
+                return
+            while True:
+                selection = input("\nMenu of the program:\n"
+                                "1 - Assign a rating\n"
+                                "2 - Remove a rating\n"
+                                "Press Enter to cancel\n").strip()
+                if selection == "":
+                    break
+                elif selection == "1":
+                    rating = input("Insert new rating: ")
+                    try:
+                        book.rating = rating
+                    except TypeError as error:
+                        print(f"Rating addition failed: {error}")
+                        continue
+                    except ValueError as error:
+                        print(f"Rating addition failed: {error}")
+                        continue
+                    print("Rating assigned.")
+                    break
+                elif selection == "2":
+                    book.rating = None
+                    print("Rating removed.")
+                    break
+                else:
+                    print("Please provide a valid option!")
