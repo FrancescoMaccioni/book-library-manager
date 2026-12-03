@@ -13,6 +13,7 @@ def menu (library):
             "5 - Change reading status\n"
             "6 - Change rating\n"
             "7 - Add note\n"
+            "8 - Remove note\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -39,6 +40,8 @@ def menu (library):
             change_rating_from_cli(library)
         elif selector == "7":
             add_note_from_cli(library)
+        elif selector == "8":
+            remove_note_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -371,3 +374,46 @@ def add_note_from_cli(library):
             else:
                book.add_note(text)
                print("Note added.")
+
+
+def remove_note_from_cli(library):
+    if library.book_count == 0:
+        print("No books recorded.")
+    else:
+        display_books(library.list_books())     
+        book_id = read_book_id()
+        if book_id:
+            try:
+                book = library.get_book(book_id)
+            except KeyError as error:
+                print(f"Book not found: {error}")
+                return
+            if len(book.notes) == 0:
+                print("No notes recorded.")
+                return
+            else:
+                print("Notes:")
+                print("0 | Cancel operation")
+                for i in range(len(book.notes)):
+                    print(i+1,"|", book.notes[i]["date"], ":", book.notes[i]["text"], "\n")
+                while True:
+                    try:
+                        selector = int(input("Select one note to be removed or 0 to cancel.\n").strip())
+                    except ValueError:
+                        print("Please insert a valid number.")
+                        continue
+                    if selector < 0  or selector > len(book.notes):
+                        print("Please insert a valid number.")
+                        continue
+                    else:
+                        if selector == 0:
+                            break
+                        else:
+                            print(book.notes[selector - 1]["date"], ":", book.notes[selector - 1]["text"], "\n")
+                            if not confirm_action("Remove this note? (y/n):"):
+                                break
+                            else:
+                                book.remove_note(selector - 1)
+                                print("Note removed.")
+                                break
+      
