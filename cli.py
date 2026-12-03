@@ -9,6 +9,7 @@ def menu (library):
             "1 - List books\n"
             "2 - Book details\n"
             "3 - Add book\n"
+            "4 - Remove book\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -27,6 +28,8 @@ def menu (library):
             display_book_details(book_id, book)
         elif selector == "3":
             add_book_from_cli(library)
+        elif selector == "4":
+            remove_book_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -243,3 +246,23 @@ def add_book_from_cli(library):
             display_books(editions)               
         book_id = library.add_book(new_book)
         print("Book added with ID:", book_id)
+
+
+def remove_book_from_cli(library):
+    if library.book_count == 0:
+        print("No books recorded.")
+    else:
+        display_books(library.list_books())
+        book_id = read_book_id()
+        if book_id:
+            try:
+                book = library.get_book(book_id)
+            except KeyError as error:
+                print(f"Book not found: {error}")
+                return
+            display_book_details(book_id, book)
+            if not confirm_action("Remove this book? (y/n):"):
+                return
+            else:
+                library.remove_book(book_id)
+                print("Book removed.")    
