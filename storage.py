@@ -2,6 +2,7 @@ from decimal import Decimal
 from book import Book
 from library import Library
 import json
+import os
 
 
 def book_to_dict(book):
@@ -132,3 +133,17 @@ def load_library(filename):
     with open(filename, "r", encoding="utf-8") as file:
         library, error_list = library_from_dict(json.load(file))
     return library, error_list
+
+
+def save_library(library, filename):
+    dictionary = library_to_dict(library)
+    temp_file = filename + ".tmp"
+    try:
+        with open(temp_file, "w", encoding="utf-8") as file:
+            json.dump(dictionary, file, indent=4, ensure_ascii=False)
+        os.replace(temp_file, filename)
+    finally:
+        try:
+            os.remove(temp_file)
+        except OSError:
+            pass
