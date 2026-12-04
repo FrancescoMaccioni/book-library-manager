@@ -222,3 +222,40 @@ class Library:
             list_to_append = sorted(list_to_append, key=lambda entry: entry["book"].title.lower())
             book_list += list_to_append
         return book_list
+
+
+def restore_books(self, books, next_book_id):
+    safe_list = []
+    if not isinstance(next_book_id, int) or isinstance(next_book_id, bool):
+        raise TypeError("Next book id must be an integer number.")
+    if next_book_id <= 0:
+        raise ValueError("Id must be a positive number.")
+    if not isinstance(books, list):
+        raise TypeError("Books must be provided as list type.")
+    for book in books:
+        if not isinstance(book, dict):
+            raise TypeError("Each book must be provided as dictionary type.")
+        if "id" not in book or "book" not in book:
+            raise ValueError("Each book must contain id and book keys.")
+        if not isinstance(book["id"], int) or isinstance(book["id"], bool):
+            raise TypeError("Each id must be an integer number.")
+        if book["id"] <= 0:
+            raise ValueError("Each id must be a positive number.")
+        if not isinstance(book["book"], Book):
+            raise TypeError("Each book must be a class Book object.")
+        for safe_book in safe_list:
+            if book["id"] == safe_book["id"]:
+                raise ValueError(f"ID already present in the library: {book["id"]!r}.")
+            if self._isbn_comparison_key(book["book"].isbn) is not None:
+                if self._isbn_comparison_key(book["book"].isbn) == self._isbn_comparison_key(safe_book["book"].isbn):
+                    raise ValueError(f"ISBN already present in the library: {book["book"].isbn!r}.")
+        if book["id"] >= next_book_id:
+            raise ValueError("Book id can't be greater than or euqual to next book id.")
+        safe_list.append(book.copy())
+    self._books = safe_list
+    self._next_book_id = next_book_id
+
+
+
+        
+        
