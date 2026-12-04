@@ -1,6 +1,7 @@
 from decimal import Decimal
 from book import Book
 from library import Library
+import json
 
 
 def book_to_dict(book):
@@ -124,4 +125,10 @@ def library_from_dict(dictionary):
             error = {"position" : record_index, "reason" : str(error)}
             error_list.append(error)
         record_index += 1
+    return library, error_list
+
+
+def load_library(filename):
+    with open(filename, "r", encoding="utf-8") as file:
+        library, error_list = library_from_dict(json.load(file))
     return library, error_list
