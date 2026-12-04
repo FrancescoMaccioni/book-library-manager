@@ -1,5 +1,6 @@
 from decimal import Decimal
 from book import Book
+from library import Library
 
 
 def book_to_dict(book):
@@ -82,3 +83,45 @@ def library_to_dict(library):
         book = {"id" : elem["id"], "book" : book_to_dict(elem["book"])}
         books.append(book)
     return {"books" : books, "next_book_id" : next_book_id}
+
+
+def library_from_dict(dictionary):
+    if not isinstance(dictionary, dict):
+        raise TypeError("Dictionary must be provided as dictionary type.")
+    if "books" not in dictionary or "next_book_id" not in dictionary:
+        raise ValueError("Dictionary must be provided with books and next_book_id keys.")
+    if not isinstance(dictionary["books"], list):
+        raise TypeError("Books in dictionary must be provided as list.")
+    if not isinstance(dictionary["next_book_id"], int) or isinstance(dictionary["next_book_id"], bool):
+        raise TypeError("Next id in dictionary must be provided as integer.")
+    if dictionary["next_book_id"] <= 0:
+        raise ValueError("Next id must be a positive number.")
+    library = Library()
+    library.restore_books([], dictionary["next_book_id"])
+    valid_list = []
+    error_list = []
+    record_index = 1
+    for book in dictionary["books"]:
+        try:
+            if not isinstance(book, dict):
+                raise TypeError("Each entry must be provided as dictionary type.")
+            if "id" not in book or "book" not in book:
+                raise ValueError("Each book must be provided with book and id keys.")
+            if not isinstance(book["id"], int) or isinstance(book["id"], bool):
+                raise TypeError("Each book id must be provided as integer.")
+            if book["id"] <= 0:
+                raise ValueError("Each book id must be a positive number.")
+            valid_book = book_from_dict(book["book"])
+            valid = {"id" : book["id"], "book" : valid_book}
+            candidate_list = valid_list.copy()
+            candidate_list.append(valid)
+            library.restore_books(candidate_list, dictionary["next_book_id"])
+            valid_list.append(valid)
+        except TypeError as error:
+            error = {"position" : record_index, "reason" : str(error)}
+            error_list.append(error)
+        except ValueError as error:
+            error = {"position" : record_index, "reason" : str(error)}
+            error_list.append(error)
+        record_index += 1
+    return library, error_list
