@@ -10,6 +10,10 @@ class Library:
     def book_count(self):
         return len(self._books)
 
+    @property
+    def next_book_id(self):
+        return self._next_book_id
+
     def add_book(self, book):
         if not isinstance(book, Book):
             raise TypeError("Book must be created with book class.")

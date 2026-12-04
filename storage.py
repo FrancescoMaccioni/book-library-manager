@@ -73,3 +73,12 @@ def book_from_dict(dictionary):
                 rating)
     book.restore_notes(dictionary["notes"])
     return book
+
+
+def library_to_dict(library):
+    books = []
+    next_book_id = library.next_book_id
+    for elem in library.list_books():
+        book = {"id" : elem["id"], "book" : book_to_dict(elem["book"])}
+        books.append(book)
+    return {"books" : books, "next_book_id" : next_book_id}
