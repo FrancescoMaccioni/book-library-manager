@@ -17,3 +17,38 @@ def book_to_dict(book):
                   "notes" : book.notes
                   }
     return dictionary
+
+
+def rating_from_storage(rating):
+    if not isinstance(rating, str) and rating is not None:
+        raise TypeError("Rating must be a string or None.")
+    if rating is not None:
+        book_rating = rating.split(".")
+        if len(book_rating) != 2:
+            raise ValueError("Rating must be provided with whole and decimal part.")
+        if book_rating[0] == "":
+            raise ValueError("Whole part can't be empty.")
+        else:
+            for char in book_rating[0]:
+                if char not in "0123456789":
+                    raise ValueError("Rating must be provided with a valid whole part.")
+        whole = int(book_rating[0])            
+        if book_rating[1] not in ["00", "50", "15", "85"]:
+            raise ValueError("Rating must be provided with a valid decimal part.")
+        if book_rating[1] == "15":
+            decimal = "+"
+        elif book_rating[1] == "85":
+            decimal = "-"
+            whole += 1
+        elif book_rating[1] == "50":
+            decimal = ".5"
+        else:
+            decimal = ""
+        if whole < 1 or whole > 10:
+            raise ValueError("Rating must be between 1 and 10.")
+        if whole == 1 and decimal == "-":
+            raise ValueError("Rating can't be less than 1.")
+        if whole == 10 and decimal in ["+", ".5"]:
+            raise ValueError("Rating can't be more than 10.")
+        return str(whole) + decimal
+    return rating    
