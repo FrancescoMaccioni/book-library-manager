@@ -1,4 +1,5 @@
 from decimal import Decimal
+from book import Book
 
 
 def book_to_dict(book):
@@ -52,3 +53,23 @@ def rating_from_storage(rating):
             raise ValueError("Rating can't be more than 10.")
         return str(whole) + decimal
     return rating    
+
+
+def book_from_dict(dictionary):
+    if not isinstance(dictionary, dict):
+        raise TypeError("Dictionary must be provided as dictionary type.")
+    keys = ["title", "author", "publisher", "status", "pages", "isbn", "genres", "rating", "notes"]
+    for key in keys:
+        if key not in dictionary:
+            raise ValueError(f"Missing key: {key!r}.")
+    rating = rating_from_storage(dictionary["rating"])
+    book = Book(dictionary["title"],
+                dictionary["author"],
+                dictionary["publisher"],
+                dictionary["pages"],
+                dictionary["status"],
+                dictionary["isbn"],
+                dictionary["genres"],
+                rating)
+    book.restore_notes(dictionary["notes"])
+    return book
