@@ -19,8 +19,32 @@ def menu (library):
             )
         selector = input("Please select an option: ").strip()
         if selector == "1":
-            books = library.list_books()
-            display_books(books)
+            while True:
+                print(
+                    "\nSorting possibilities:\n"
+                    "1 - Sort by title\n"
+                    "2 - Sort by author\n"
+                    "3 - Sort by genre\n"
+                    "0 - Back to menu\n"
+                )
+                sort = input("Please select an option: ").strip()
+                if sort == "1":
+                    books = library.list_books()
+                    display_books(books)
+                    break
+                elif sort == "2":
+                    books = library.list_books("author")
+                    display_books(books)
+                    break
+                elif sort == "3":
+                    books = library.list_books("genre")
+                    display_books(books)
+                    break
+                elif sort == "0":
+                    break
+                else:
+                    print("Please provide a valid option.")
+                    continue
         elif selector == "2":
             book_id = read_book_id()
             if not book_id:
@@ -48,7 +72,7 @@ def menu (library):
         elif selector == "0":
             open_menu = False   
         else:
-            print("Please provide a valid option!")
+            print("Please provide a valid option.")
 
 
 def display_books(books):
