@@ -1,5 +1,5 @@
 from decimal import Decimal, InvalidOperation
-from datetime import date
+from datetime import date, datetime
 
 
 ALLOWED_GENRES = {
@@ -247,7 +247,32 @@ class Book:
             raise IndexError("Note index out of range.")
         del self._notes[index]
 
-  
+    def restore_notes(self, notes):
+        restored_notes = []
+        if not isinstance(notes, list):
+            raise TypeError("Notes must be provided as list.")
+        for note in notes:
+            if not isinstance(note, dict):
+                raise TypeError("Each element-note must be a dictionary.")
+            if "date" not in note or "text" not in note:
+                raise ValueError("Each dictionary must contain date and text.")
+            if not isinstance(note["date"], str) or not isinstance(note["text"], str):
+                raise TypeError("Note must be a string.")
+            text = note["text"].strip()
+            note_date = note["date"]
+            if text == "":
+                raise ValueError("Note can't be empty or only a space.")
+            try:
+                formatted_date = datetime.strptime(note_date, "%Y-%m-%d")
+                if note_date != formatted_date.date().isoformat():
+                    raise ValueError
+            except ValueError:
+                raise ValueError("Note date must be provided in correct format.")
+            note_dict = {"date" : note_date, "text" : text}
+            restored_notes.append(note_dict)
+        self._notes = restored_notes
+            
+        
 if __name__ == "__main__":
     libro = Book("Signore degli anelli", "Tolkien", "Mondadori")
     print(libro.title, libro.author, libro.publisher)
