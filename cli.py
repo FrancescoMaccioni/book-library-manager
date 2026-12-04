@@ -2,6 +2,7 @@ from book import ALLOWED_GENRES, Book
 
 
 def menu (library):
+    """Run the main menu and dispatch operations on the shared library."""
     open_menu = True
     while open_menu:
         print(
@@ -76,6 +77,7 @@ def menu (library):
 
 
 def display_books(books):
+    """Display collection entries in the supplied order without modifying them."""
     if len(books):
         for book in books:
             print("ID:", book["id"], "| Title:", book["book"].title, "| Author:", book["book"].author, "| Status:", book["book"].status)
@@ -83,7 +85,8 @@ def display_books(books):
         print("No books recorded.")   
 
 
-def read_book_id(): 
+def read_book_id():
+    """Read a positive book ID, or return zero to cancel; retry invalid input.""" 
     while True:
         print("0 | Back to menu")
         try:
@@ -98,6 +101,7 @@ def read_book_id():
 
 
 def display_book_details(book_id, book):
+    """Display all book details, using readable labels for unspecified values."""
     title = book.title
     author = book.author
     publisher = book.publisher
@@ -134,6 +138,7 @@ def display_book_details(book_id, book):
 
 
 def read_non_empty_text(prompt):
+    """Read text, remove surrounding whitespace, and retry until non-empty."""
     while True:
         text = input(prompt).strip()
         if text:
@@ -142,6 +147,7 @@ def read_non_empty_text(prompt):
 
 
 def read_optional_pages():
+    """Read a positive page count, or return None for blank input."""
     while True:
         pages = input("Insert number of pages or keep it empty if unknown.").strip()
         if pages:
@@ -161,6 +167,7 @@ def read_optional_pages():
 
 
 def read_reading_status():
+    """Read an initial reading status, defaulting to Unread for blank input."""
     while True:
         status = input("Insert reading status: Unread, Reading or Read. Enter or empty input will default Unread.").strip()
         if status == "":
@@ -174,6 +181,7 @@ def read_reading_status():
 
 
 def read_optional_isbn():
+    """Read optional ISBN text; leave normalization and validation to Book."""
     isbn = input("Insert book's isbn or keep it empty if unknown.").strip()
     if isbn == "":
         return None
@@ -182,6 +190,7 @@ def read_optional_isbn():
 
 
 def read_optional_genres():
+    """Convert numbered selections to unique genre names; retry invalid selections."""
     allowed_genres = sorted(ALLOWED_GENRES)
     while True:
         genres = []
@@ -211,6 +220,7 @@ def read_optional_genres():
 
 
 def read_optional_rating(status):
+    """Read optional rating text for a read book; leave validation to Book."""
     if status != "Read":
         return None
     rating = input("Insert rating, whole or half-point grades from 1 to 10, with +/- suffixes on the whole numbers. Press Enter to leave the book unrated.").strip()
@@ -220,6 +230,7 @@ def read_optional_rating(status):
 
 
 def confirm_action(prompt):
+    """Read a y/n confirmation, retrying until a valid choice is provided."""
     while True:
         selection = input(prompt).lower().strip()
         if selection == "y":
@@ -232,6 +243,7 @@ def confirm_action(prompt):
 
 
 def read_book():
+    """Collect book data and create a Book, retrying invalid ISBNs and ratings."""
     title = read_non_empty_text("Insert book's title: ")
     author = read_non_empty_text("Insert book's author: ")
     publisher = read_non_empty_text("Insert book's publisher: ")
@@ -268,6 +280,7 @@ def read_book():
 
 
 def add_book_from_cli(library):
+    """Handle duplicate checks and confirmations before adding a new book."""
     new_book = read_book()
     book = library.find_book_by_isbn(new_book.isbn)
     if book is not None:
@@ -288,6 +301,7 @@ def add_book_from_cli(library):
 
 
 def remove_book_from_cli(library):
+    """Select a book and remove it only after confirmation."""
     if library.book_count == 0:
         print("No books recorded.")
     else:
@@ -308,6 +322,7 @@ def remove_book_from_cli(library):
 
 
 def change_reading_status_from_cli(library):
+    """Change reading status, confirming rating removal when required."""
     if library.book_count == 0:
         print("No books recorded.")
     else:
@@ -333,6 +348,7 @@ def change_reading_status_from_cli(library):
                 if status in ["Reading", "Unread"] and book.rating is not None:
                     if not confirm_action("Changing the status will remove the rating. Continue? (y/n):"):
                         return
+                    # Clear the rating before changing status to satisfy Book's consistency rules.
                     book.rating = None
                 break
             book.status = status
@@ -340,6 +356,7 @@ def change_reading_status_from_cli(library):
 
 
 def change_rating_from_cli(library):
+    """Assign, replace, or remove a rating for a read book."""
     if library.book_count == 0:
         print("No books recorded.")
     else:
@@ -383,6 +400,7 @@ def change_rating_from_cli(library):
 
 
 def add_note_from_cli(library):
+    """Add a dated note to the selected book; blank input cancels."""
     if library.book_count == 0:
         print("No books recorded.")
     else:
@@ -404,6 +422,7 @@ def add_note_from_cli(library):
 
 
 def remove_note_from_cli(library):
+    """Select a numbered note and remove it only after confirmation."""
     if library.book_count == 0:
         print("No books recorded.")
     else:
@@ -440,12 +459,14 @@ def remove_note_from_cli(library):
                             if not confirm_action("Remove this note? (y/n):"):
                                 break
                             else:
+                                # Convert the displayed note number to a zero-based index.
                                 book.remove_note(selector - 1)
                                 print("Note removed.")
                                 break
 
 
 def search_books_from_cli(library):
+    """Collect optional search criteria and display results in Library's ranked order."""
     if library.book_count == 0:
         print("No books recorded.")
     else:
