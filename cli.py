@@ -14,6 +14,7 @@ def menu (library):
             "6 - Change rating\n"
             "7 - Add note\n"
             "8 - Remove note\n"
+            "9 - Search books\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -42,6 +43,8 @@ def menu (library):
             add_note_from_cli(library)
         elif selector == "8":
             remove_note_from_cli(library)
+        elif selector == "9":
+            search_books_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -416,4 +419,30 @@ def remove_note_from_cli(library):
                                 book.remove_note(selector - 1)
                                 print("Note removed.")
                                 break
-      
+
+
+def search_books_from_cli(library):
+    if library.book_count == 0:
+        print("No books recorded.")
+    else:
+        title = input("Enter part of the title, or press Enter to skip: ").strip()
+        if title == "":
+            title = None
+        author = input("Enter part of the author's name, or press Enter to skip:").strip()
+        if author == "":
+            author = None
+        while True:
+            status = input("Enter reading status (Unread, Reading, Read), or press Enter to skip:").strip()
+            if status == "":
+                status = None
+                break 
+            if status not in ["Unread", "Reading", "Read"]:
+                print("Invalid status. Choose Unread, Reading or Read, or press Enter to skip.")
+                continue
+            break
+        books = library.search_books(title, author, status)
+        if len(books) == 0:
+            print("No books match your search.")
+        else:
+            print("Search results:")
+            display_books(books)
