@@ -5,7 +5,7 @@ from library import Library
 from storage import load_library, save_library
 
 
-def menu (library):
+def menu (library, lib_path):
     """Run the main menu and dispatch operations on the shared library."""
     open_menu = True
     while open_menu:
@@ -61,7 +61,9 @@ def menu (library):
                 continue
             display_book_details(book_id, book)
         elif selector == "3":
-            add_book_from_cli(library)
+            result = add_book_from_cli(library)
+            if result:
+                save_library_with_feedback(library, lib_path)
         elif selector == "4":
             remove_book_from_cli(library)
         elif selector == "5":
@@ -290,18 +292,20 @@ def add_book_from_cli(library):
     if book is not None:
         print("Book is already present.")
         display_book_details(book["id"], book["book"])
+        return False
     else:
         books = library.find_possible_duplicates(new_book)
         editions = library.find_other_editions(new_book)
         if len(books) != 0:
             display_books(books)
             if not confirm_action("Add this book anyway? (y/n):"):
-                return
+                return False
         if len(editions) != 0:
             print("You have other editions of this book:")
             display_books(editions)               
         book_id = library.add_book(new_book)
         print("Book added with ID:", book_id)
+        return True
 
 
 def remove_book_from_cli(library):
@@ -566,3 +570,12 @@ def prepare_library_from_cli():
                 else:
                     print("Recovered library saved. The original file was preserved.")
                     return library, new_path
+
+
+def save_library_with_feedback(library, lib_path):
+    try:
+        save_library(library, lib_path)
+    except OSError:
+        print("Save failed. Changes are available in memory but have not been saved to disk.")
+    else:
+        print("Changes saved.")
