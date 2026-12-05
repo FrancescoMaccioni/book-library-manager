@@ -1,7 +1,11 @@
 from book import ALLOWED_GENRES, Book
+from pathlib import Path
+import json
+from library import Library
+from storage import load_library, save_library
 
 
-def menu (library):
+def menu (library, lib_path):
     """Run the main menu and dispatch operations on the shared library."""
     open_menu = True
     while open_menu:
@@ -57,17 +61,23 @@ def menu (library):
                 continue
             display_book_details(book_id, book)
         elif selector == "3":
-            add_book_from_cli(library)
+            if add_book_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "4":
-            remove_book_from_cli(library)
+            if remove_book_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "5":
-            change_reading_status_from_cli(library)
+            if change_reading_status_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "6":
-            change_rating_from_cli(library)
+            if change_rating_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "7":
-            add_note_from_cli(library)
+            if add_note_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "8":
-            remove_note_from_cli(library)
+            if remove_note_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "9":
             search_books_from_cli(library)
         elif selector == "0":
@@ -286,24 +296,27 @@ def add_book_from_cli(library):
     if book is not None:
         print("Book is already present.")
         display_book_details(book["id"], book["book"])
+        return False
     else:
         books = library.find_possible_duplicates(new_book)
         editions = library.find_other_editions(new_book)
         if len(books) != 0:
             display_books(books)
             if not confirm_action("Add this book anyway? (y/n):"):
-                return
+                return False
         if len(editions) != 0:
             print("You have other editions of this book:")
             display_books(editions)               
         book_id = library.add_book(new_book)
         print("Book added with ID:", book_id)
+        return True
 
 
 def remove_book_from_cli(library):
     """Select a book and remove it only after confirmation."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())
         book_id = read_book_id()
@@ -312,19 +325,22 @@ def remove_book_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)
             if not confirm_action("Remove this book? (y/n):"):
-                return
+                return False
             else:
                 library.remove_book(book_id)
-                print("Book removed.")    
+                print("Book removed.")
+                return True
+    return False    
 
 
 def change_reading_status_from_cli(library):
     """Change reading status, confirming rating removal when required."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())
         book_id = read_book_id()
@@ -333,32 +349,35 @@ def change_reading_status_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)        
             while True:
                 status = input("Enter the new status (Unread, Reading, Read), or press Enter to cancel:").strip()
                 if status == "":
-                    return
+                    return False
                 if status not in ["Unread" , "Reading" , "Read"]:
                     print("Insert a valid status.")
                     continue
                 if status == book.status:
                     print("The book already has this reading status.")
-                    return
+                    return False
                 if status in ["Reading", "Unread"] and book.rating is not None:
                     if not confirm_action("Changing the status will remove the rating. Continue? (y/n):"):
-                        return
+                        return False
                     # Clear the rating before changing status to satisfy Book's consistency rules.
                     book.rating = None
                 break
             book.status = status
             print("Reading status updated.")
+            return True
+    return False
 
 
 def change_rating_from_cli(library):
     """Assign, replace, or remove a rating for a read book."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())     
         book_id = read_book_id()
@@ -367,11 +386,11 @@ def change_rating_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)
             if book.status != "Read":
                 print("Only read books can be rated.")
-                return
+                return False
             while True:
                 selection = input("\nMenu of the program:\n"
                                 "1 - Assign a rating\n"
@@ -381,6 +400,7 @@ def change_rating_from_cli(library):
                     break
                 elif selection == "1":
                     rating = input("Insert new rating: ")
+                    old_rating = book.rating
                     try:
                         book.rating = rating
                     except TypeError as error:
@@ -389,20 +409,28 @@ def change_rating_from_cli(library):
                     except ValueError as error:
                         print(f"Rating addition failed: {error}")
                         continue
+                    if old_rating == book.rating:
+                        print("The book already has this rating.")
+                        return False
                     print("Rating assigned.")
-                    break
+                    return True
                 elif selection == "2":
+                    if book.rating is None:
+                        print("The book has no rating to remove.")
+                        return False
                     book.rating = None
                     print("Rating removed.")
-                    break
+                    return True
                 else:
                     print("Please provide a valid option!")
+    return False
 
 
 def add_note_from_cli(library):
     """Add a dated note to the selected book; blank input cancels."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())     
         book_id = read_book_id()
@@ -411,20 +439,23 @@ def add_note_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)          
             text = input("Enter a note or Enter to cancel.").strip()
             if text == "":
-               return
+               return False
             else:
                book.add_note(text)
                print("Note added.")
+               return True
+    return False
 
 
 def remove_note_from_cli(library):
     """Select a numbered note and remove it only after confirmation."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())     
         book_id = read_book_id()
@@ -433,10 +464,10 @@ def remove_note_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             if len(book.notes) == 0:
                 print("No notes recorded.")
-                return
+                return False
             else:
                 print("Notes:")
                 print("0 | Cancel operation")
@@ -453,16 +484,17 @@ def remove_note_from_cli(library):
                         continue
                     else:
                         if selector == 0:
-                            break
+                            return False
                         else:
                             print(book.notes[selector - 1]["date"], ":", book.notes[selector - 1]["text"], "\n")
                             if not confirm_action("Remove this note? (y/n):"):
-                                break
+                                return False
                             else:
                                 # Convert the displayed note number to a zero-based index.
                                 book.remove_note(selector - 1)
                                 print("Note removed.")
-                                break
+                                return True
+    return False
 
 
 def search_books_from_cli(library):
@@ -491,3 +523,86 @@ def search_books_from_cli(library):
         else:
             print("Search results:")
             display_books(books)
+
+
+def read_library_path():
+    """Read a file path, or return None when startup is cancelled."""
+    lib_path = input("Enter the library JSON file path, or press Enter to cancel: ").strip()
+    if lib_path == "":
+        return None
+    return lib_path
+
+
+def prepare_library_from_cli():
+    """Prepare the library and save path, protecting the original after partial recovery."""
+    lib_path = read_library_path()
+    if lib_path is None:
+        return None
+    else:
+        try:
+            library, error_list = load_library(lib_path)
+        except FileNotFoundError:
+            print("Library file not found.")
+            if not confirm_action("Create a new library at this path? (y/n):"):
+                return None
+            else:
+                if Path(lib_path + ".tmp").exists():
+                    print("The temporary file already exists. Cannot create the library.")
+                    return None
+                else:
+                    new_lib = Library()
+                    try:
+                        save_library(new_lib, lib_path)
+                    except OSError:
+                        print("Cannot create the library file. Startup cancelled.")
+                        return None
+                    else:
+                        print("New library created.")
+                        return new_lib, lib_path
+        except json.JSONDecodeError:
+            print("Cannot load library: invalid JSON.")
+            return None
+        except TypeError, ValueError:
+            print("Cannot load library: invalid data structure.")
+            return None
+        except OSError:
+            print("Cannot load library: unable to read the file.")
+            return None
+        else:
+            if len(error_list) == 0:
+                return library, lib_path
+            else:
+                print("Some records could not be loaded.")
+                for i in range(len(error_list)):
+                    print("Record", error_list[i]["position"], ":", error_list[i]["reason"])
+                while True:
+                    print("The original file will be preserved. Choose a new JSON file path to continue, or press Enter to cancel.")
+                    new_path = read_library_path()
+                    if new_path is None:
+                        return None
+                    else:
+                        if Path(new_path).exists():
+                            print("The destination already exists. Choose a new file path.")
+                            continue
+                        if Path(new_path + ".tmp").exists():
+                            print("The temporary file already exists. Choose another file path.")
+                            continue
+                        break
+                try:
+                    save_library(library, new_path)
+                except OSError:
+                    print("Cannot save the recovered library. Startup cancelled.")
+                    return None
+                else:
+                    print("Recovered library saved. The original file was preserved.")
+                    return library, new_path
+
+
+def save_library_with_feedback(library, lib_path):
+    """Save to the active path and report success or an operating-system error."""
+    try:
+        save_library(library, lib_path)
+    except OSError:
+        print("Save failed. Changes are available in memory but have not been saved to disk.")
+    else:
+        print("Changes saved.")
