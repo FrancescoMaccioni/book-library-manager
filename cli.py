@@ -73,9 +73,11 @@ def menu (library, lib_path):
             if change_rating_from_cli(library):
                 save_library_with_feedback(library, lib_path)
         elif selector == "7":
-            add_note_from_cli(library)
+            if add_note_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "8":
-            remove_note_from_cli(library)
+            if remove_note_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "9":
             search_books_from_cli(library)
         elif selector == "0":
@@ -428,6 +430,7 @@ def add_note_from_cli(library):
     """Add a dated note to the selected book; blank input cancels."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())     
         book_id = read_book_id()
@@ -436,20 +439,23 @@ def add_note_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)          
             text = input("Enter a note or Enter to cancel.").strip()
             if text == "":
-               return
+               return False
             else:
                book.add_note(text)
                print("Note added.")
+               return True
+    return False
 
 
 def remove_note_from_cli(library):
     """Select a numbered note and remove it only after confirmation."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())     
         book_id = read_book_id()
@@ -458,10 +464,10 @@ def remove_note_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             if len(book.notes) == 0:
                 print("No notes recorded.")
-                return
+                return False
             else:
                 print("Notes:")
                 print("0 | Cancel operation")
@@ -478,16 +484,17 @@ def remove_note_from_cli(library):
                         continue
                     else:
                         if selector == 0:
-                            break
+                            return False
                         else:
                             print(book.notes[selector - 1]["date"], ":", book.notes[selector - 1]["text"], "\n")
                             if not confirm_action("Remove this note? (y/n):"):
-                                break
+                                return False
                             else:
                                 # Convert the displayed note number to a zero-based index.
                                 book.remove_note(selector - 1)
                                 print("Note removed.")
-                                break
+                                return True
+    return False
 
 
 def search_books_from_cli(library):
