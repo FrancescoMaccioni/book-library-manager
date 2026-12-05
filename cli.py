@@ -2,7 +2,7 @@ from book import ALLOWED_GENRES, Book
 from pathlib import Path
 import json
 from library import Library
-from storage import load_library, save_library
+from storage import load_library, save_library, export_library_csv
 
 
 def menu (library, lib_path):
@@ -20,6 +20,7 @@ def menu (library, lib_path):
             "7 - Add note\n"
             "8 - Remove note\n"
             "9 - Search books\n"
+            "10 - Export library to CSV\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -80,6 +81,8 @@ def menu (library, lib_path):
                 save_library_with_feedback(library, lib_path)
         elif selector == "9":
             search_books_from_cli(library)
+        elif selector == "10":
+            export_library_from_cli(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -562,7 +565,7 @@ def prepare_library_from_cli():
         except json.JSONDecodeError:
             print("Cannot load library: invalid JSON.")
             return None
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             print("Cannot load library: invalid data structure.")
             return None
         except OSError:
@@ -606,3 +609,25 @@ def save_library_with_feedback(library, lib_path):
         print("Save failed. Changes are available in memory but have not been saved to disk.")
     else:
         print("Changes saved.")
+
+
+def export_library_from_cli(library):
+    while True:
+        path = input("Enter the destination CSV file path, or press Enter to cancel: ").strip()
+        if path == "":
+            return
+        temp = path + ".tmp"
+        if Path(path).exists():
+            if not confirm_action("The destination already exists. Overwrite it? (y/n):"):
+                return
+        if Path(temp).exists():
+            print("The temporary file already exists. Choose another file path.")
+            continue
+        try:
+            export_library_csv(library, path)
+        except OSError as error:
+            print(f"Cannot export library: {error}")
+            return
+        else:
+            print("Library exported successfully.")
+            return

@@ -3,6 +3,7 @@ from book import Book
 from library import Library
 import json
 import os
+import csv
 
 
 def book_to_dict(book):
@@ -154,6 +155,61 @@ def save_library(library, filename):
     finally:
         try:
             # Cleanup must not hide the original save error.
+            os.remove(temp_file)
+        except OSError:
+            pass
+
+
+def book_to_csv_row(book_id, book):
+    if book.pages is None:
+        pages = ""
+    else:
+        pages = str(book.pages)
+    if book.isbn is None:
+        isbn = ""
+    else:
+        isbn = book.isbn
+    if book.rating is None:
+        rating = ""
+    else:
+        rating = rating_from_storage(str(book.rating.quantize(Decimal("0.01"))))
+    genres = ""
+    for genre in book.genres:
+        genres += "- " + genre + "\n" 
+    genres = genres[:-1]
+    notes = ""
+    for note in book.notes:
+        text = note["text"].replace("\n", "\n  ")
+        notes += "- " + note["date"] + ": " + text + "\n"
+    notes = notes[:-1]
+    dictionary = {"id" : book_id, 
+                  "title" : book.title, 
+                  "author" : book.author, 
+                  "publisher" : book.publisher, 
+                  "status" : book.status, 
+                  "pages": pages, 
+                  "isbn" : isbn, 
+                  "genres" : genres, 
+                  "rating" : rating, 
+                  "notes" : notes}
+    return dictionary
+
+
+def export_library_csv(library, filename):
+    lib = library.list_books()
+    temp_file = filename + ".tmp"
+    try:
+        with open(temp_file, "w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=["id", "title", "author", "publisher", "status", "pages", "isbn", "genres", "rating", "notes"])
+            writer.writeheader()
+            for book in lib:
+                row = book_to_csv_row(book["id"], book["book"])
+                writer.writerow(row)
+        # Replace the destination only after the temporary file has been closed.
+        os.replace(temp_file, filename)
+    finally:
+        try:
+            #Cleanup must not hide the original save error.
             os.remove(temp_file)
         except OSError:
             pass
