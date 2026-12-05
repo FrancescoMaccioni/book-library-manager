@@ -70,7 +70,8 @@ def menu (library, lib_path):
             if change_reading_status_from_cli(library):
                 save_library_with_feedback(library, lib_path)
         elif selector == "6":
-            change_rating_from_cli(library)
+            if change_rating_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "7":
             add_note_from_cli(library)
         elif selector == "8":
@@ -374,6 +375,7 @@ def change_rating_from_cli(library):
     """Assign, replace, or remove a rating for a read book."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())     
         book_id = read_book_id()
@@ -382,11 +384,11 @@ def change_rating_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)
             if book.status != "Read":
                 print("Only read books can be rated.")
-                return
+                return False
             while True:
                 selection = input("\nMenu of the program:\n"
                                 "1 - Assign a rating\n"
@@ -396,6 +398,7 @@ def change_rating_from_cli(library):
                     break
                 elif selection == "1":
                     rating = input("Insert new rating: ")
+                    old_rating = book.rating
                     try:
                         book.rating = rating
                     except TypeError as error:
@@ -404,14 +407,21 @@ def change_rating_from_cli(library):
                     except ValueError as error:
                         print(f"Rating addition failed: {error}")
                         continue
+                    if old_rating == book.rating:
+                        print("The book already has this rating.")
+                        return False
                     print("Rating assigned.")
-                    break
+                    return True
                 elif selection == "2":
+                    if book.rating is None:
+                        print("The book has no rating to remove.")
+                        return False
                     book.rating = None
                     print("Rating removed.")
-                    break
+                    return True
                 else:
                     print("Please provide a valid option!")
+    return False
 
 
 def add_note_from_cli(library):
