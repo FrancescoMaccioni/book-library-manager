@@ -67,7 +67,8 @@ def menu (library, lib_path):
             if remove_book_from_cli(library):
                 save_library_with_feedback(library, lib_path)
         elif selector == "5":
-            change_reading_status_from_cli(library)
+            if change_reading_status_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "6":
             change_rating_from_cli(library)
         elif selector == "7":
@@ -336,6 +337,7 @@ def change_reading_status_from_cli(library):
     """Change reading status, confirming rating removal when required."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())
         book_id = read_book_id()
@@ -344,26 +346,28 @@ def change_reading_status_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)        
             while True:
                 status = input("Enter the new status (Unread, Reading, Read), or press Enter to cancel:").strip()
                 if status == "":
-                    return
+                    return False
                 if status not in ["Unread" , "Reading" , "Read"]:
                     print("Insert a valid status.")
                     continue
                 if status == book.status:
                     print("The book already has this reading status.")
-                    return
+                    return False
                 if status in ["Reading", "Unread"] and book.rating is not None:
                     if not confirm_action("Changing the status will remove the rating. Continue? (y/n):"):
-                        return
+                        return False
                     # Clear the rating before changing status to satisfy Book's consistency rules.
                     book.rating = None
                 break
             book.status = status
             print("Reading status updated.")
+            return True
+    return False
 
 
 def change_rating_from_cli(library):
