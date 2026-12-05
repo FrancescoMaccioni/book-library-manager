@@ -1,4 +1,8 @@
 from book import ALLOWED_GENRES, Book
+from pathlib import Path
+import json
+from library import Library
+from storage import load_library, save_library
 
 
 def menu (library):
@@ -491,3 +495,74 @@ def search_books_from_cli(library):
         else:
             print("Search results:")
             display_books(books)
+
+
+def read_library_path():
+    lib_path = input("Enter the library JSON file path, or press Enter to cancel: ").strip()
+    if lib_path == "":
+        return None
+    return lib_path
+
+
+def prepare_library_from_cli():
+    lib_path = read_library_path()
+    if lib_path is None:
+        return None
+    else:
+        try:
+            library, error_list = load_library(lib_path)
+        except FileNotFoundError:
+            print("Library file not found.")
+            if not confirm_action("Create a new library at this path? (y/n):"):
+                return None
+            else:
+                if Path(lib_path + ".tmp").exists():
+                    print("The temporary file already exists. Cannot create the library.")
+                    return None
+                else:
+                    new_lib = Library()
+                    try:
+                        save_library(new_lib, lib_path)
+                    except OSError:
+                        print("Cannot create the library file. Startup cancelled.")
+                        return None
+                    else:
+                        print("New library created.")
+                        return new_lib, lib_path
+        except json.JSONDecodeError:
+            print("Cannot load library: invalid JSON.")
+            return None
+        except TypeError, ValueError:
+            print("Cannot load library: invalid data structure.")
+            return None
+        except OSError:
+            print("Cannot load library: unable to read the file.")
+            return None
+        else:
+            if len(error_list) == 0:
+                return library, lib_path
+            else:
+                print("Some records could not be loaded.")
+                for i in range(len(error_list)):
+                    print("Record", error_list[i]["position"], ":", error_list[i]["reason"])
+                while True:
+                    print("The original file will be preserved. Choose a new JSON file path to continue, or press Enter to cancel.")
+                    new_path = read_library_path()
+                    if new_path is None:
+                        return None
+                    else:
+                        if Path(new_path).exists():
+                            print("The destination already exists. Choose a new file path.")
+                            continue
+                        if Path(new_path + ".tmp").exists():
+                            print("The temporary file already exists. Choose another file path.")
+                            continue
+                        break
+                try:
+                    save_library(library, new_path)
+                except OSError:
+                    print("Cannot save the recovered library. Startup cancelled.")
+                    return None
+                else:
+                    print("Recovered library saved. The original file was preserved.")
+                    return library, new_path
