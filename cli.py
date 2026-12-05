@@ -61,11 +61,11 @@ def menu (library, lib_path):
                 continue
             display_book_details(book_id, book)
         elif selector == "3":
-            result = add_book_from_cli(library)
-            if result:
+            if add_book_from_cli(library):
                 save_library_with_feedback(library, lib_path)
         elif selector == "4":
-            remove_book_from_cli(library)
+            if remove_book_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "5":
             change_reading_status_from_cli(library)
         elif selector == "6":
@@ -312,6 +312,7 @@ def remove_book_from_cli(library):
     """Select a book and remove it only after confirmation."""
     if library.book_count == 0:
         print("No books recorded.")
+        return False
     else:
         display_books(library.list_books())
         book_id = read_book_id()
@@ -320,13 +321,15 @@ def remove_book_from_cli(library):
                 book = library.get_book(book_id)
             except KeyError as error:
                 print(f"Book not found: {error}")
-                return
+                return False
             display_book_details(book_id, book)
             if not confirm_action("Remove this book? (y/n):"):
-                return
+                return False
             else:
                 library.remove_book(book_id)
-                print("Book removed.")    
+                print("Book removed.")
+                return True
+    return False    
 
 
 def change_reading_status_from_cli(library):
