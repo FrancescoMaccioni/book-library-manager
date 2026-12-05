@@ -225,6 +225,7 @@ class Library:
 
 
     def restore_books(self, books, next_book_id):
+        """Restore original IDs and the next ID after validation; leave existing state unchanged on error."""
         safe_list = []
         if not isinstance(next_book_id, int) or isinstance(next_book_id, bool):
             raise TypeError("Next book id must be an integer number.")

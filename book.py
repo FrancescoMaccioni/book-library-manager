@@ -248,6 +248,7 @@ class Book:
         del self._notes[index]
 
     def restore_notes(self, notes):
+        """Replace notes with validated copies, preserving dates; leave existing notes unchanged on error."""
         restored_notes = []
         if not isinstance(notes, list):
             raise TypeError("Notes must be provided as list.")

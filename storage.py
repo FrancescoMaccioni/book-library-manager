@@ -6,6 +6,7 @@ import os
 
 
 def book_to_dict(book):
+    """Return JSON-compatible book data, preserving note dates and exact ratings."""
     if book.rating is None:
         rating = None
     else:
@@ -24,6 +25,7 @@ def book_to_dict(book):
 
 
 def rating_from_storage(rating):
+    """Validate a stored rating and convert it to Book's accepted input format."""
     if not isinstance(rating, str) and rating is not None:
         raise TypeError("Rating must be a string or None.")
     if rating is not None:
@@ -59,6 +61,7 @@ def rating_from_storage(rating):
 
 
 def book_from_dict(dictionary):
+    """Reconstruct a Book from stored data, including its rating and dated notes."""
     if not isinstance(dictionary, dict):
         raise TypeError("Dictionary must be provided as dictionary type.")
     keys = ["title", "author", "publisher", "status", "pages", "isbn", "genres", "rating", "notes"]
@@ -79,6 +82,7 @@ def book_from_dict(dictionary):
 
 
 def library_to_dict(library):
+    """Return JSON-compatible collection entries and the next available book ID."""
     books = []
     next_book_id = library.next_book_id
     for elem in library.list_books():
@@ -88,6 +92,7 @@ def library_to_dict(library):
 
 
 def library_from_dict(dictionary):
+    """Return a reconstructed Library and positional errors for rejected records."""
     if not isinstance(dictionary, dict):
         raise TypeError("Dictionary must be provided as dictionary type.")
     if "books" not in dictionary or "next_book_id" not in dictionary:
@@ -115,6 +120,7 @@ def library_from_dict(dictionary):
                 raise ValueError("Each book id must be a positive number.")
             valid_book = book_from_dict(book["book"])
             valid = {"id" : book["id"], "book" : valid_book}
+            # Validate a separate candidate list before accepting the record.
             candidate_list = valid_list.copy()
             candidate_list.append(valid)
             library.restore_books(candidate_list, dictionary["next_book_id"])
@@ -130,20 +136,24 @@ def library_from_dict(dictionary):
 
 
 def load_library(filename):
+    """Read UTF-8 JSON and reconstruct the library; propagate read and document errors."""
     with open(filename, "r", encoding="utf-8") as file:
         library, error_list = library_from_dict(json.load(file))
     return library, error_list
 
 
 def save_library(library, filename):
+    """Write through a temporary file, replace the destination, and attempt cleanup."""
     dictionary = library_to_dict(library)
     temp_file = filename + ".tmp"
     try:
         with open(temp_file, "w", encoding="utf-8") as file:
             json.dump(dictionary, file, indent=4, ensure_ascii=False)
+        # Replace the destination only after the temporary file has been closed.
         os.replace(temp_file, filename)
     finally:
         try:
+            # Cleanup must not hide the original save error.
             os.remove(temp_file)
         except OSError:
             pass

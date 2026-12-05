@@ -526,6 +526,7 @@ def search_books_from_cli(library):
 
 
 def read_library_path():
+    """Read a file path, or return None when startup is cancelled."""
     lib_path = input("Enter the library JSON file path, or press Enter to cancel: ").strip()
     if lib_path == "":
         return None
@@ -533,6 +534,7 @@ def read_library_path():
 
 
 def prepare_library_from_cli():
+    """Prepare the library and save path, protecting the original after partial recovery."""
     lib_path = read_library_path()
     if lib_path is None:
         return None
@@ -597,6 +599,7 @@ def prepare_library_from_cli():
 
 
 def save_library_with_feedback(library, lib_path):
+    """Save to the active path and report success or an operating-system error."""
     try:
         save_library(library, lib_path)
     except OSError:
