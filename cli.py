@@ -1,8 +1,9 @@
 from book import ALLOWED_GENRES, Book
 from pathlib import Path
 import json
+import csv
 from library import Library
-from storage import load_library, save_library, export_library_csv
+from storage import load_library, save_library, export_library_csv, load_books_csv
 
 
 def menu (library, lib_path):
@@ -21,6 +22,7 @@ def menu (library, lib_path):
             "8 - Remove note\n"
             "9 - Search books\n"
             "10 - Export library to CSV\n"
+            "11 - Import books from CSV\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -83,6 +85,9 @@ def menu (library, lib_path):
             search_books_from_cli(library)
         elif selector == "10":
             export_library_from_cli(library)
+        elif selector == "11":
+            if import_books_from_cli(library):
+                save_library_with_feedback(library, lib_path)
         elif selector == "0":
             open_menu = False   
         else:
@@ -631,3 +636,91 @@ def export_library_from_cli(library):
         else:
             print("Library exported successfully.")
             return
+
+
+def import_books_from_cli(library):
+    while True:
+        path = input("Enter the source CSV file path, or press Enter to cancel:").strip()
+        if path == "":
+            return False
+        try:
+            valid_list, error_list = load_books_csv(path)
+        except OSError as error:
+            print(f"Cannot read the CSV file: {error}")
+            return False
+        except UnicodeDecodeError:
+            print("Cannot import CSV: the file is not valid UTF-8.")
+            return False
+        except csv.Error as error:
+            print(f"Cannot parse the CSV file: {error}")
+            return False
+        except ValueError as error:
+            print(f"Cannot import CSV: {error}")
+            return False
+        else:
+            books_to_import = []
+            imported_count = 0
+            skipped_count = 0
+            print("Valid records:", len(valid_list))
+            for error in error_list:
+                print("Record", error["position"], ":", error["reason"])
+            for valid in valid_list:
+                found_book = library.find_book_by_isbn(valid["book"].isbn)
+                if found_book:
+                    print("Record:", valid["position"], ": ISBN already present. Book skipped.")
+                    display_book_details(found_book["id"], found_book["book"])
+                    skipped_count += 1
+                else:
+                    books_to_import.append(valid)
+            duplicate_choice = None
+            for book in books_to_import:
+                found_book = library.find_book_by_isbn(book["book"].isbn)
+                if found_book:
+                    print("Record", book["position"], ": ISBN already present. Book skipped.")
+                    display_book_details(found_book["id"], found_book["book"])
+                    skipped_count += 1
+                    continue
+                correspondences = library.find_possible_duplicates(book["book"])
+                if len(correspondences) != 0:
+                    print("Record", book["position"], ": possible duplicate.")
+                    display_books(correspondences)
+                    if duplicate_choice is None:
+                        while True:
+                            choice = input(
+                                "Possible duplicate:\n"
+                                "y - Add this book\n"
+                                "n - Skip this book\n"
+                                "a - Add all possible duplicates in this import\n"
+                                "s - Skip all possible duplicates in this import\n"
+                                "Your choice: ").strip().lower()
+                            if choice not in ["y", "n", "a", "s"]:
+                                print("Please select a valid option.")
+                                continue
+                            break
+                        if choice == "a":
+                            duplicate_choice = True
+                        elif choice == "s":
+                            duplicate_choice = False
+                        if choice in ["n", "s"]:
+                            print("Book skipped.")
+                            skipped_count += 1
+                            continue
+                    elif duplicate_choice is False:
+                        print("Book skipped.")
+                        skipped_count += 1
+                        continue
+                editions = library.find_other_editions(book["book"])
+                if len(editions) != 0:
+                    print("You have other editions of this book:")
+                    display_books(editions)
+                book_id = library.add_book(book["book"])
+                imported_count += 1
+                print("Record", book["position"], ": book added with ID", book_id)
+            print("Import completed\n"
+                  "Books added:", imported_count, "\n"
+                  "Books skipped:", skipped_count, "\n"
+                  "Invalid records:", len(error_list))
+            break
+    if imported_count:
+        return True
+    return False
