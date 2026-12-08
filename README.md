@@ -14,6 +14,8 @@ Work in progress. The application provides a command-line interface for:
 - Adding dated notes and removing selected notes after confirmation
 - Searching by partial title, partial author, and reading status
 - Choosing title, author, or genre sorting
+- Exporting the collection to CSV
+- Importing books from CSV with validation, duplicate checks, and an import summary
 
 The collection is stored in a JSON file selected at startup.
 Changes are saved automatically after successful additions, deletions,
@@ -83,13 +85,89 @@ destination after the temporary file has been written and closed.
 If an automatic save fails, the application reports the failure.
 Changes remain available in memory but have not been saved to disk.
 
+## CSV export and import
+
+Use menu option 10 to export the collection and option 11 to import books.
+
+CSV files use UTF-8 encoding, commas as separators, and these column names:
+
+```text
+id,title,author,publisher,status,pages,isbn,genres,rating,notes
+```
+
+Import requires all ten columns, without duplicate or additional column
+names. Columns may appear in a different order.
+
+Missing optional values use empty cells. Genres are stored as a multiline
+list inside one cell:
+
+```text
+- Fantasy
+- Adventure
+```
+
+Notes include their original dates. Each note starts with a dash, and
+continuation lines have two additional leading spaces:
+
+```text
+- 2026-12-05: First line of a note.
+  Continuation of the same note.
+- 2026-12-06: Another note.
+```
+
+Ratings use readable values such as 8, 8.5, 8+, and 8-.
+CSV quoting preserves commas, quotation marks, and multiline fields.
+
+### Export
+
+Books are exported in alphabetical title order. An empty collection
+produces a file containing only the header.
+
+The CLI asks for confirmation before overwriting an existing destination
+and rejects paths whose temporary file already exists. Export writes
+through a temporary file before replacing the destination.
+
+Export does not modify the collection or trigger a JSON save.
+
+### Import
+
+Import adds books to the current collection. CSV IDs are ignored;
+the library assigns new incremental IDs. Original note dates are preserved.
+
+Invalid records are skipped and reported with their record position
+and reason. Positions count data records, excluding the header;
+a multiline field does not create additional records.
+
+Duplicate ISBNs are always blocked, including equivalent ISBN-10/ISBN-13
+forms and duplicates introduced by earlier records in the same import.
+
+For possible duplicates without an ISBN on at least one book, the user
+can add or skip the current book, or apply either choice to all remaining
+possible duplicates in that import. This preference resets for each import
+and never overrides the ISBN duplicate rule.
+
+Possible other editions are displayed without requiring confirmation.
+
+The final summary reports added books, skipped books, and invalid records.
+If at least one book was added, the application saves the updated collection
+to the active JSON file once, after processing the import.
+
+### Opening CSV files in Excel
+
+Import the file as UTF-8 text with a comma delimiter, and set the ISBN
+column to Text before loading it.
+
+Opening the CSV directly may use a different delimiter depending on local
+settings. Excel may also display ISBNs in scientific notation or remove
+leading zeros. CSV files do not define spreadsheet cell types.
+
 ## Code organization
 
 - main.py: application entry point
 - cli.py: menus, input, output, and confirmations
 - book.py: book data and validation
 - library.py: collection operations, duplicates, searches, and sorting
-- storage.py: JSON conversion, loading, saving, and invalid-record reporting
+- storage.py: JSON persistence, CSV export and loading, data conversion, and invalid-record reporting
 
 Book returns defensive copies of genres and notes. Library returns
 copies of collection entries, protecting internal IDs while retaining
