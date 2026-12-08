@@ -11,39 +11,6 @@ The application currently provides a command-line interface, JSON
 persistence, and CSV import and export. A future, separate backend project
 will explore a multi-user book community with shared ratings.
 
-## Development approach
-
-I developed this project with support from ChatGPT for breaking requirements
-into small tasks, discussing implementation choices, reviewing code, and
-running targeted checks.
-
-I wrote most of the code myself, with some AI-provided implementations
-discussed during development. The aim was to practise Python, understand
-the reasoning behind the code, and learn to assess AI assistance critically.
-
-Checks covered individual functions and integrated application flows.
-Filesystem operations in the integrated checks were simulated in memory.
-A persistent automated test suite and CI are not included yet.
-
-## Technical example: equivalent ISBNs
-
-**Problem:** Comparing ISBN strings directly would allow the same edition
-to be added twice when represented by equivalent ISBN-10 and ISBN-13 codes.
-
-**Decision:** Convert ISBN-10 codes to their ISBN-13 equivalents for
-comparison, while preserving the original normalized ISBN in each Book.
-
-**Verification:** Adding or importing an equivalent ISBN was rejected.
-The collection and next available ID remained unchanged.
-
-**Limit:** ISBN validation checks structure and checksum; it does not
-verify whether the code was actually assigned to a published book.
-
-## Current limitations
-
-The application uses a command-line interface. A graphical or web interface
-and multi-user features are not implemented.
-
 ## Project status
 
 Work in progress. The application provides a command-line interface for:
@@ -214,6 +181,39 @@ leading zeros. CSV files do not define spreadsheet cell types.
 Book returns defensive copies of genres and notes. Library returns
 copies of collection entries, protecting internal IDs while retaining
 references to the same Book objects.
+
+## Development approach
+
+I developed this project with support from ChatGPT for breaking requirements
+into small tasks, discussing implementation choices, reviewing code, and
+running targeted checks.
+
+I wrote most of the code myself, with some AI-provided implementations
+discussed during development. The aim was to practise Python, understand
+the reasoning behind the code, and learn to assess AI assistance critically.
+
+Checks covered individual functions and integrated application flows.
+Filesystem operations in the integrated checks were simulated in memory.
+A persistent automated test suite and CI are not included yet.
+
+## Technical example: equivalent ISBNs
+
+**Problem:** Comparing ISBN strings directly would allow the same edition
+to be added twice when represented by equivalent ISBN-10 and ISBN-13 codes.
+
+**Decision:** Convert ISBN-10 codes to their ISBN-13 equivalents for
+comparison, while preserving the original normalized ISBN in each Book.
+
+**Verification:** Adding or importing an equivalent ISBN was rejected.
+The collection and next available ID remained unchanged.
+
+**Limit:** ISBN validation checks structure and checksum; it does not
+verify whether the code was actually assigned to a published book.
+
+## Current limitations
+
+The application uses a command-line interface. A graphical or web interface
+and multi-user features are not implemented.
 
 ## Requirements
 
