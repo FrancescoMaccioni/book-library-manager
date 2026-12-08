@@ -223,7 +223,6 @@ class Library:
             book_list += list_to_append
         return book_list
 
-
     def restore_books(self, books, next_book_id):
         """Restore original IDs and the next ID after validation; leave existing state unchanged on error."""
         safe_list = []
@@ -256,6 +255,11 @@ class Library:
         self._books = safe_list
         self._next_book_id = next_book_id
 
+    def reading_summary(self):
+        summary = {"Unread" : 0, "Reading" : 0, "Read" : 0}
+        for book in self._books:
+            summary[book["book"].status] += 1
+        return summary
 
 
         
