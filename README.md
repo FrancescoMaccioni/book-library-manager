@@ -23,6 +23,7 @@ Work in progress. The application provides a command-line interface for:
 - Adding dated notes and removing selected notes after confirmation
 - Searching by partial title, partial author, and reading status
 - Choosing title, author, or genre sorting
+- Displaying reading-status counts and the total number of books
 - Exporting the collection to CSV
 - Importing books from CSV with validation, duplicate checks, and an import summary
 

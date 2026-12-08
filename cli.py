@@ -23,6 +23,7 @@ def menu (library, lib_path):
             "9 - Search books\n"
             "10 - Export library to CSV\n"
             "11 - Import books from CSV\n"
+            "12 - Reading summary\n"
             "0 - Exit\n"
             )
         selector = input("Please select an option: ").strip()
@@ -88,6 +89,8 @@ def menu (library, lib_path):
         elif selector == "11":
             if import_books_from_cli(library):
                 save_library_with_feedback(library, lib_path)
+        elif selector == "12":
+            display_summary(library)
         elif selector == "0":
             open_menu = False   
         else:
@@ -724,3 +727,12 @@ def import_books_from_cli(library):
     if imported_count:
         return True
     return False
+
+
+def display_summary(library):
+    summary = library.reading_summary()
+    total = summary["Unread"] + summary["Reading"] + summary["Read"]
+    print("Unread:", summary["Unread"], "\n"
+          "Reading:", summary["Reading"], "\n"
+          "Read:", summary["Read"], "\n"
+          "Total:", total)
