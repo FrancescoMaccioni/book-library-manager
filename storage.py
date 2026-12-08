@@ -3,6 +3,7 @@ from book import Book
 from library import Library
 import json
 import os
+import csv
 
 
 def book_to_dict(book):
@@ -157,3 +158,160 @@ def save_library(library, filename):
             os.remove(temp_file)
         except OSError:
             pass
+
+
+def book_to_csv_row(book_id, book):
+    if book.pages is None:
+        pages = ""
+    else:
+        pages = str(book.pages)
+    if book.isbn is None:
+        isbn = ""
+    else:
+        isbn = book.isbn
+    if book.rating is None:
+        rating = ""
+    else:
+        rating = rating_from_storage(str(book.rating.quantize(Decimal("0.01"))))
+    genres = ""
+    for genre in book.genres:
+        genres += "- " + genre + "\n" 
+    genres = genres[:-1]
+    notes = ""
+    for note in book.notes:
+        text = note["text"].replace("\n", "\n  ")
+        notes += "- " + note["date"] + ": " + text + "\n"
+    notes = notes[:-1]
+    dictionary = {"id" : book_id, 
+                  "title" : book.title, 
+                  "author" : book.author, 
+                  "publisher" : book.publisher, 
+                  "status" : book.status, 
+                  "pages": pages, 
+                  "isbn" : isbn, 
+                  "genres" : genres, 
+                  "rating" : rating, 
+                  "notes" : notes}
+    return dictionary
+
+
+def export_library_csv(library, filename):
+    lib = library.list_books()
+    temp_file = filename + ".tmp"
+    try:
+        with open(temp_file, "w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=["id", "title", "author", "publisher", "status", "pages", "isbn", "genres", "rating", "notes"])
+            writer.writeheader()
+            for book in lib:
+                row = book_to_csv_row(book["id"], book["book"])
+                writer.writerow(row)
+        # Replace the destination only after the temporary file has been closed.
+        os.replace(temp_file, filename)
+    finally:
+        try:
+            #Cleanup must not hide the original save error.
+            os.remove(temp_file)
+        except OSError:
+            pass
+
+
+def genres_from_csv(text):
+    if not isinstance(text, str):
+        raise TypeError("Text must be a string type.")
+    genres_list = []
+    if text == "":
+        return genres_list
+    genres = text.split("\n")
+    for genre in genres:
+        if genre[:2] != "- ":
+            raise ValueError("Each genre must start with \"- \"")
+        genres_list.append(genre[2:])
+    return genres_list
+
+
+def notes_from_csv(text):
+    if not isinstance(text, str):
+        raise TypeError("Text must be a string type.")
+    notes_list = []
+    if text == "":
+        return notes_list
+    notes = text.split("\n")
+    for note in notes:
+        if note[:2] == "- ":
+            if note[12:14] == ": ":
+                note_dict = {"date" : note[2:12], "text" : note[14:]}
+                notes_list.append(note_dict)
+            else:
+                raise ValueError("Text must be provided in the correct form.") 
+        elif note[:2] == "  ":
+            if len(notes_list) != 0:
+                notes_list[-1]["text"] += "\n" + note[2:]
+            else:
+                raise ValueError("Text must be provided in the correct form.") 
+        else:
+            raise ValueError("Text must be provided in the correct form.")
+    return notes_list
+
+
+def book_from_csv_row(row):
+    if not isinstance(row, dict):
+        raise TypeError("Row must be a dictionary type.")
+    keys = ["title", "author", "publisher", "status", "pages", "isbn", "genres", "rating", "notes"]
+    for key in keys:
+        if key not in row:
+            raise ValueError(f"Missing key: {key!r}.")
+        if not isinstance(row[key], str):
+            raise TypeError(f"Key: {key!r} in dictionary must be a string.")
+    if row["pages"] == "":
+        pages = None
+    else:
+        pages = int(row["pages"])
+    if row["isbn"] == "":
+        isbn = None
+    else:
+        isbn = row["isbn"]
+    if row["rating"] == "":
+        rating = None
+    else:
+        rating = row["rating"]
+    genres = genres_from_csv(row["genres"])
+    notes = notes_from_csv(row["notes"])
+    book = Book(row["title"],
+                row["author"],
+                row["publisher"],
+                pages,
+                row["status"],
+                isbn,
+                genres,
+                rating)
+    book.restore_notes(notes)
+    return book
+
+
+def load_books_csv(filename):
+    with open(filename, "r", encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        if reader.fieldnames is None:
+            raise ValueError("CSV can't be empty.")
+        if len(reader.fieldnames) != 10:
+            raise ValueError("CSV must contain all fields.")
+        keys = ["id", "title", "author", "publisher", "status", "pages", "isbn", "genres", "rating", "notes"]
+        for key in keys:
+            if key not in reader.fieldnames:
+                raise ValueError(f"Missing key: {key!r}.")
+        valid_list = []
+        error_list = []
+        counter = 1
+        for row in reader:
+            try:
+                if None in row:
+                    raise ValueError("The record contains too many fields.")
+                book = book_from_csv_row(row)
+            except (TypeError, ValueError) as error:
+                error_list.append({"position" : counter, "reason" : str(error)})
+                counter += 1
+                continue
+            else:
+                valid_list.append({"position" : counter, "book": book})
+                counter += 1
+    return valid_list, error_list
