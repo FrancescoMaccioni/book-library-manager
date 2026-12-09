@@ -49,6 +49,21 @@ ALLOWED_GENRES = {
 }
 
 
+def format_rating(rating):
+    whole = int(rating)
+    decimal = rating - whole
+    if decimal:
+        decimal = str(decimal)
+        if decimal == "0.5":
+            return str(whole) + ".5"
+        elif decimal == "0.15":
+            return str(whole) + "+"
+        elif decimal == "0.85":
+            return str(whole + 1) + "-"
+    else:
+        return str(whole)
+
+
 class Book:
     def __init__(self, title, author, publisher, pages=None, status="Unread", isbn=None, genres=None, rating=None):
         if not isinstance(title, str):
@@ -126,6 +141,13 @@ class Book:
     @property
     def rating(self):
         return self._rating
+
+    @property
+    def display_rating(self):
+        if self.rating is None:
+            return None
+        else:
+            return format_rating(self.rating)
 
     @property
     def notes(self):

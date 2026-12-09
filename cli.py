@@ -136,9 +136,9 @@ def display_book_details(book_id, book):
     genres = ", ".join(book.genres)
     if genres == "":
         genres = "Undefined"
-    rating = book.rating
+    rating = book.display_rating
     if rating is None:
-        rating = "Not rated"
+        rating = "Not rated."
     notes = book.notes
     print("ID:", book_id, 
           "\nTitle:", title,
